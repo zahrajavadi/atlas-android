@@ -109,15 +109,17 @@ class MainActivity : Activity() {
           html+='<div style="background:#f2f5fb;border-radius:12px;padding:10px"><div style="font-size:11px;color:#62756e">میانگین حضور دانش‌آموزان</div><b style="font-size:22px;color:#355b94">'+(student===null?'—':student.toLocaleString('fa-IR')+'٪')+'</b></div>';
           html+='<div style="background:#f2f5fb;border-radius:12px;padding:10px"><div style="font-size:11px;color:#62756e">درصد حضور دبیران</div><b style="font-size:22px;color:#355b94">'+(teacher===null?'—':teacher.toLocaleString('fa-IR')+'٪')+'</b></div></div>';
           html+='<div style="font-weight:bold;font-size:13px;margin:12px 0 8px">روند ۱۴ روز اخیر</div>';
-          days.forEach(function(day){
-            var g=grouped[day],count=g?Object.keys(g.schools).length:0;
-            var label=fmt.format(new Date(day+'T12:00:00Z'));
-            html+='<div style="padding:9px 0;border-bottom:1px solid #edf1ef">';
-            html+='<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:6px"><b>'+label+'</b><span style="color:'+(g?'#176b58':'#9a6b38')+'">'+(g?count.toLocaleString('fa-IR')+' مدرسه گزارش‌دهنده':'داده ثبت نشده')+'</span></div>';
-            if(g){var width=Math.min(100,count/target*100);html+='<div style="height:9px;background:#edf2f0;border-radius:20px;overflow:hidden"><div style="height:100%;width:'+width+'%;background:linear-gradient(90deg,#2c9b7d,#176b58);border-radius:20px"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:#71827c;margin-top:5px"><span>حضور دانش‌آموز: '+(g.studentN?Math.round(g.studentSum/g.studentN).toLocaleString('fa-IR')+'٪':'ثبت نشده')+'</span><span>حضور دبیر: '+(g.teacherTotal?Math.round(g.teacherPresent/g.teacherTotal*100).toLocaleString('fa-IR')+'٪':'ثبت نشده')+'</span></div>';}
-            else html+='<div style="height:9px;border:1px dashed #d7dfdb;border-radius:20px;background:#fafbfa"></div>';
-            html+='</div>';
-          });
+          var vals=days.map(function(day){var g=grouped[day];return g?Object.keys(g.schools).length:0;});
+          var maxVal=Math.max(target,1,...vals), chartW=700, chartH=250, left=34, right=12, top=20, bottom=48;
+          var plotH=chartH-top-bottom, slot=(chartW-left-right)/14, barW=Math.min(30,slot*0.68);
+          var svg='<svg viewBox="0 0 '+chartW+' '+chartH+'" role="img" aria-label="نمودار میله‌ای روند گزارش مدارس در ۱۴ روز اخیر" style="width:100%;height:auto;display:block;overflow:visible">';
+          [0,0.25,0.5,0.75,1].forEach(function(f){var y=top+plotH*(1-f),v=Math.round(maxVal*f);svg+='<line x1="'+left+'" y1="'+y+'" x2="'+(chartW-right)+'" y2="'+y+'" stroke="#e8eef0" stroke-width="1"/><text x="'+(left-7)+'" y="'+(y+4)+'" text-anchor="end" font-size="10" fill="#84939b">'+v.toLocaleString('fa-IR')+'</text>';});
+          var colors=['#16a085','#3b82f6','#8b5cf6','#ec4899','#f59e0b','#06b6d4','#84cc16','#6366f1','#f97316','#14b8a6','#a855f7','#0ea5e9','#d946ef','#22c55e'];
+          vals.forEach(function(v,i){var h=v/maxVal*plotH,x=left+i*slot+(slot-barW)/2,y=top+plotH-h;var label=fmt.format(new Date(days[i]+'T12:00:00Z'));svg+='<rect x="'+x+'" y="'+y+'" width="'+barW+'" height="'+Math.max(2,h)+'" rx="6" fill="'+colors[i]+'"><title>'+label+': '+v.toLocaleString('fa-IR')+' مدرسه</title></rect>';if(v>0)svg+='<text x="'+(x+barW/2)+'" y="'+Math.max(12,y-6)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">'+v.toLocaleString('fa-IR')+'</text>';svg+='<text x="'+(x+barW/2)+'" y="'+(chartH-22)+'" text-anchor="middle" font-size="10" fill="#64748b">'+label+'</text>';});
+          svg+='</svg>';
+          html+='<div style="background:linear-gradient(180deg,#fbfdff,#f5f8ff);border:1px solid #e7edf5;border-radius:16px;padding:12px 8px 4px;overflow:hidden">'+svg+'</div>';
+          html+='<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;color:#64748b;margin:8px 2px 14px"><span>هر ستون: تعداد مدارس گزارش‌دهنده</span><span>بازه: ۱۴ روز منتهی به امروز</span></div>';
+          days.forEach(function(day){var g=grouped[day],count=g?Object.keys(g.schools).length:0;var label=fmt.format(new Date(day+'T12:00:00Z'));html+='<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid #f0f3f5;font-size:11px"><span>'+label+'</span><b style="color:'+(g?'#176b58':'#9a6b38')+'">'+(g?count.toLocaleString('fa-IR')+' مدرسه':'بدون گزارش')+'</b></div>';});
           content.innerHTML=html;
           status.textContent='سوابق دریافتی: '+rows.length.toLocaleString('fa-IR')+' گزارش؛ روزهای بدون گزارش با عنوان «داده ثبت نشده» مشخص شده‌اند.';
         }).catch(function(err){status.textContent='دریافت نمودار ناموفق بود: '+(err.message||'خطای ارتباط');});
