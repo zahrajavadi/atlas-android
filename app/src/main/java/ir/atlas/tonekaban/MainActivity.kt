@@ -3,6 +3,8 @@ package ir.atlas.tonekaban
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -22,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var progress: ProgressBar
     private lateinit var offlineNotice: TextView
+    private val enhancementHandler = Handler(Looper.getMainLooper())
     private val homeUrl = "https://zahrajavadi.github.io/-_/"
 
     private val enhancementScript = """
@@ -40,7 +43,7 @@ class MainActivity : Activity() {
     dateBox.textContent='امروز، '+weekday+'  '+date;
     host.appendChild(dateBox);
     var admin=document.getElementById('adminView');
-    if(admin && !admin.classList.contains('hidden')){
+    if(admin && !admin.classList.contains('hidden') && !document.getElementById('atlas-daily-progress')){
       var chart=document.createElement('section');
       chart.id='atlas-daily-progress';
       chart.style.cssText='background:#fff;border:1px solid #dce9e5;border-radius:18px;padding:14px;margin:12px 0 18px;box-shadow:0 6px 20px #173f3510';
@@ -182,6 +185,16 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 offlineNotice.visibility = View.GONE
                 webView.evaluateJavascript(enhancementScript, null)
+                var attempts = 0
+                val retry = object : Runnable {
+                    override fun run() {
+                        if (isFinishing || isDestroyed || attempts >= 180) return
+                        webView.evaluateJavascript(enhancementScript, null)
+                        attempts++
+                        enhancementHandler.postDelayed(this, 2000)
+                    }
+                }
+                enhancementHandler.postDelayed(retry, 2000)
             }
         }
         if (savedInstanceState != null) webView.restoreState(savedInstanceState)
@@ -200,6 +213,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        enhancementHandler.removeCallbacksAndMessages(null)
         if (::webView.isInitialized) webView.destroy()
         super.onDestroy()
     }
