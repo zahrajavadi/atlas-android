@@ -25,7 +25,7 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private lateinit var offlineNotice: TextView
     private val enhancementHandler = Handler(Looper.getMainLooper())
-    private val homeUrl = "https://zahrajavadi.github.io/-_/"
+    private val homeUrl = "https://zahrajavadi.github.io/-_-/"
 
     private val enhancementScript = """
 (function(){
