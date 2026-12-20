@@ -31,7 +31,7 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private lateinit var offlineNotice: TextView
     private val enhancementHandler = Handler(Looper.getMainLooper())
-    private val homeUrl = "https://zahrajavadi.github.io/-_-/"
+    private val homeUrl = "https://zahrajavadi.github.io/-_-/?atlasapp=20261220-2"
 
     private val enhancementScript = """
 (function(){
@@ -169,7 +169,7 @@ class MainActivity : Activity() {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
-            cacheMode = WebSettings.LOAD_DEFAULT
+            cacheMode = WebSettings.LOAD_NO_CACHE
             loadsImagesAutomatically = true
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             userAgentString = userAgentString + " AtlasTonekaban/1.1"
