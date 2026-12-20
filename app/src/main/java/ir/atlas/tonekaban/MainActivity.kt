@@ -74,7 +74,7 @@ class MainActivity : Activity() {
         fetch('https://ptumidxcxtsqlsfdrsig.supabase.co/functions/v1/atlas-api',{
           method:'POST',
           headers:{'Content-Type':'application/json','apikey':'sb_publishable_zUOCbkflXPYhdy31d0WueQ__45flyUa','Authorization':'Bearer '+token},
-          body:JSON.stringify({action:'reports'})
+          body:JSON.stringify({action:'reports',track:(window.atlasTrack==='first'?'first':'second')})
         }).then(function(res){return res.json().then(function(data){if(!res.ok)throw new Error(data.error||'خطا در دریافت اطلاعات');return data;});})
         .then(function(data){
           var rows=data.reports||[];
