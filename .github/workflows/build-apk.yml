@@ -20,6 +20,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Install exact launcher artwork
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          base64 -d app/src/main/assets/atlas_launcher.jpg.b64 > app/src/main/res/drawable-nodpi/atlas_launcher.jpg
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Upload APK
