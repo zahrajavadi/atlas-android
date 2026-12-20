@@ -12,6 +12,12 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.JavascriptInterface
+import android.content.ContentValues
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.Base64
 import android.widget.FrameLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -156,6 +162,7 @@ class MainActivity : Activity() {
 
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+        webView.addJavascriptInterface(AtlasDownloadBridge(), "AtlasDownloadBridge")
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -199,6 +206,39 @@ class MainActivity : Activity() {
         }
         if (savedInstanceState != null) webView.restoreState(savedInstanceState)
         else webView.loadUrl(homeUrl)
+    }
+
+    private inner class AtlasDownloadBridge {
+        @JavascriptInterface
+        fun saveBase64(base64: String, filename: String, mimeType: String): String {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                return "ERROR: ذخیره مستقیم در پوشه Downloads به اندروید ۱۰ یا بالاتر نیاز دارد."
+            }
+            return try {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, filename)
+                    put(MediaStore.Downloads.MIME_TYPE, mimeType)
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val resolver = contentResolver
+                val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: return "ERROR: ساخت فایل در پوشه Downloads ناموفق بود."
+                try {
+                    val bytes = Base64.decode(base64, Base64.DEFAULT)
+                    resolver.openOutputStream(uri)?.use { it.write(bytes) }
+                        ?: throw IllegalStateException("امکان نوشتن فایل وجود ندارد.")
+                    val ready = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+                    resolver.update(uri, ready, null, null)
+                    "OK"
+                } catch (e: Exception) {
+                    resolver.delete(uri, null, null)
+                    throw e
+                }
+            } catch (e: Exception) {
+                "ERROR: " + (e.message ?: "ذخیره فایل ناموفق بود.")
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
